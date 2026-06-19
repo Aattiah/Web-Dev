@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>upload & download hub</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: linear-gradient(145deg, #121212 0%, #1e1e2f 100%);
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      margin: 0;
+    }
+    .glass-card {
+      background: rgba(25, 25, 35, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2.5rem;
+      box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      width: 100%;
+      max-width: 700px;
+      padding: 2.2rem 2rem 2.5rem;
+      color: #eaeaea;
+      transition: all 0.2s ease;
+    }
+    h1 {
+      font-weight: 600;
+      font-size: 2.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.3rem;
+      color: #f0f0ff;
+      text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+    h1 span {
+      background: #3b3bff;
+      background: linear-gradient(135deg, #6c6cff, #3b3bff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      color: #a8a8c0;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      border-left: 3px solid #4b4bff;
+      padding-left: 1rem;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+    .upload-area {
+      background: rgba(10, 10, 20, 0.45);
+      border: 2px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 1.8rem;
+      padding: 2.2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .upload-area:hover {
+      border-color: #5c5cff;
+      background: rgba(30, 30, 50, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    }
+    .upload-area.dragover {
+      border-color: #8b8bff;
+      background: rgba(70, 70, 150, 0.3);
+      transform: scale(1.01);
+    }
+    .upload-icon {
+      font-size: 2.8rem;
+      margin-bottom: 0.5rem;
+      filter: drop-shadow(0 6px 8px black);
+    }
+    .upload-text {
+      font-weight: 500;
+      font-size: 1.2rem;
+      color: #d0d0ff;
+    }
+    .file-input-hidden {
+      display: none;
+    }
+    .selected-file-name {
+      margin-top: 0.6rem;
+      font-size: 0.95rem;
+      color: #b9b9e0;
+      word-break: break-word;
+      background: rgba(0,0,0,0.4);
+      padding: 0.3rem 1rem;
+      border-radius: 2rem;
+      display: inline-block;
+    }
+    button {
+      background: #4b4bff;
+      border: none;
+      color: white;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 0.9rem 1.8rem;
+      border-radius: 2.8rem;
+      cursor: pointer;
+      background: linear-gradient(105deg, #5f5fff, #3a3af0);
+      box-shadow: 0 10px 18px -8px rgba(60, 60, 255, 0.6);
+      transition: all 0.2s ease;
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid rgba(255,255,255,0.15);
+      margin: 0.3rem 0.2rem;
+    }
+    button:hover {
+      background: linear-gradient(105deg, #7373ff, #4c4cff);
+      box-shadow: 0 14px 22px -6px #2f2fffaa;
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 5px 12px #2f2fff88;
+    }
+    button:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+      filter: grayscale(0.4);
+      transform: none;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      margin: 1.2rem 0 1rem;
+    }
+    .file-list-container {
+      margin: 1.8rem 0 1rem;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 0.3rem;
+      border-radius: 1.2rem;
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 0.8rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 1.2rem;
+      padding: 0.7rem 1.2rem;
+      margin-bottom: 0.6rem;
+      transition: background 0.2s;
+      border: 1px solid transparent;
+    }
+    .file-item:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255,255,255,0.2);
+    }
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      word-break: break-word;
+      flex: 1;
+    }
+    .file-icon {
+      font-size: 1.7rem;
+      filter: drop-shadow(0 2px 5px black);
+    }
+    .file-name {
+      font-weight: 500;
+      color: #f0f0ff;
+      font-size: 0.95rem;
+    }
+    .file-meta {
+      font-size: 0.7rem;
+      color: #aaa;
+      margin-left: 0.2rem;
+    }
+    .download-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 0.5rem 1.2rem;
+      font-size: 0.8rem;
+      border-radius: 2rem;
+      background: rgba(60, 60, 200, 0.25);
+      box-shadow: none;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .download-btn:hover {
+      background: #4b4bffdd;
+      border-color: #ffffff90;
+      box-shadow: 0 4px 12px #2f2fff;
+    }
+    .empty-message {
+      text-align: center;
+      color: #8888aa;
+      padding: 1.5rem;
+      font-style: italic;
+      background: rgba(0,0,0,0.2);
+      border-radius: 1rem;
+      font-size: 0.9rem;
+    }
+    .storage-hint {
+      font-size: 0.75rem;
+      color: #a0a0c0;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.2rem;
+    }
+    hr {
+      border-color: rgba(255,255,255,0.1);
+      margin: 1.2rem 0 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="glass-card">
+    <h1>
+      <span>📦</span> <span>DropVault</span>
+    </h1>
+    <div class="subtitle">upload anything · download anytime</div>
+
+    <!-- upload zone -->
+    <div class="upload-area" id="uploadZone">
+      <div class="upload-icon">⬆️☁️</div>
+      <div class="upload-text">Click or drag files here</div>
+      <div class="selected-file-name" id="selectedFileName">No file chosen</div>
+      <input type="file" id="fileInput" class="file-input-hidden" multiple>
+    </div>
+
+    <div class="action-row">
+      <button id="uploadBtn">
+        <span>📤</span> Upload file(s)
+      </button>
+      <button id="clearAllBtn" style="background: rgba(255,255,255,0.08); box-shadow: none; border:1px solid rgba(255,255,255,0.2);">
+        <span>🗑️</span> Clear all
+      </button>
+    </div>
+
+    <!-- stored files list -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span style="font-weight: 500; font-size: 1rem;">📁 Your files</span>
+      <span class="storage-hint" id="storageIndicator">0 files</span>
+    </div>
+    <div class="file-list-container" id="fileListContainer">
+      <div class="empty-message" id="emptyPlaceholder">✨ No files yet. Upload something.</div>
+    </div>
+    <hr>
+    <div style="font-size:0.7rem; color:#6f6f8a; text-align:center; margin-top:0.5rem;">
+      Files stored in your browser (IndexedDB) · private & local
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- IndexedDB setup ----------
+      const DB_NAME = 'UploadDownloadHubDB';
+      const STORE_NAME = 'filesStore';
+      let db = null;
+
+      function openDatabase() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, 1);
+          request.onupgradeneeded = (event) => {
+            const dbRef = event.target.result;
+            if (!dbRef.objectStoreNames.contains(STORE_NAME)) {
+              dbRef.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          request.onsuccess = (event) => {
+            db = event.target.result;
+            resolve(db);
+          };
+          request.onerror = (event) => {
+            console.error('IndexedDB error:', event.target.error);
+            reject(event.target.error);
+          };
+        });
+      }
+
+      // Save file to IndexedDB (store as blob + metadata)
+      function storeFileInDB(fileObject) {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            reject(new Error('Database not ready'));
+            return;
+          }
+          const transaction = db.transaction([STORE_NAME], 'readwrite');
+          const store = transaction.objectStore(STORE_NAME);
+          // fileObject: { id, name, type, size, blob, timestamp }
+          const request = store.put(fileObject);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      function getAllFilesFromDB() {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            reject(new Error('Database not ready'));
+            return;
+          }
+          const transaction = db.transaction([STORE_NAME], 'readonly');
+          const store = transaction.objectStore(STORE_NAME);
+          const request = store.getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      function deleteFileFromDB(id) {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            reject(new Error('Database not ready'));
+            return;
+          }
+          const transaction = db.transaction([STORE_NAME], 'readwrite');
+          const store = transaction.objectStore(STORE_NAME);
+          const request = store.delete(id);
+          request.onsuccess = () => resolve();
+          request.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      function clearAllFilesFromDB() {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            reject(new Error('Database not ready'));
+            return;
+          }
+          const transaction = db.transaction([STORE_NAME], 'readwrite');
+          const store = transaction.objectStore(STORE_NAME);
+          const request = store.clear();
+          request.onsuccess = () => resolve();
+          request.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      // ---------- UI elements ----------
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const selectedFileNameSpan = document.getElementById('selectedFileName');
+      const uploadBtn = document.getElementById('uploadBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const fileListContainer = document.getElementById('fileListContainer');
+      const emptyPlaceholder = document.getElementById('emptyPlaceholder');
+      const storageIndicator = document.getElementById('storageIndicator');
+
+      // Keep selected files temporarily (before upload)
+      let selectedFiles = []; // Array of File objects
+
+      // ---------- Helper: update file list UI ----------
+      async function renderFileList() {
+        try {
+          const files = await getAllFilesFromDB();
+          const container = fileListContainer;
+          // Clear container but keep reference to empty placeholder if needed
+          container.innerHTML = '';
+
+          if (!files || files.length === 0) {
+            container.innerHTML = `<div class="empty-message" id="emptyPlaceholder">✨ No files yet. Upload something.</div>`;
+            storageIndicator.textContent = `0 files`;
+            return;
+          }
+
+          storageIndicator.textContent = `${files.length} file${files.length > 1 ? 's' : ''}`;
+          
+          files.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); // newer first
+
+          for (const fileEntry of files) {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            
+            const fileSize = fileEntry.size || 0;
+            const sizeText = formatBytes(fileSize);
+            const dateText = fileEntry.timestamp ? new Date(fileEntry.timestamp).toLocaleString() : '';
+
+            fileItem.innerHTML = `
+              <div class="file-info">
+                <span class="file-icon">📄</span>
+                <div>
+                  <div class="file-name">${escapeHTML(fileEntry.name) || 'unnamed'}</div>
+                  <div class="file-meta">${sizeText} ${dateText ? '· ' + dateText : ''}</div>
+                </div>
+              </div>
+              <button class="download-btn" data-id="${fileEntry.id}" data-name="${escapeHTML(fileEntry.name)}">⬇️ Download</button>
+            `;
+
+            // Attach download event
+            const downloadBtn = fileItem.querySelector('.download-btn');
+            downloadBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              downloadFileById(fileEntry.id, fileEntry.name, fileEntry.type);
+            });
+
+            container.appendChild(fileItem);
+          }
+        } catch (error) {
+          console.error('renderFileList error:', error);
+          fileListContainer.innerHTML = `<div class="empty-message">⚠️ Error loading files.</div>`;
+        }
+      }
+
+      function formatBytes(bytes, decimals = 1) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Download file from DB by id
+      async function downloadFileById(id, suggestedName, mimeType) {
+        try {
+          if (!db) {
+            alert('Database not initialized. Please refresh.');
+            return;
+          }
+          const transaction = db.transaction([STORE_NAME], 'readonly');
+          const store = transaction.objectStore(STORE_NAME);
+          const request = store.get(id);
+          request.onsuccess = () => {
+            const record = request.result;
+            if (!record || !record.blob) {
+              alert('File data not found.');
+              return;
+            }
+            // Create downloadable URL
+            const url = URL.createObjectURL(record.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = record.name || suggestedName || 'download';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          };
+          request.onerror = (e) => {
+            console.error('Failed to retrieve file', e.target.error);
+            alert('Could not download file.');
+          };
+        } catch (err) {
+          console.error(err);
+          alert('Download error.');
+        }
+      }
+
+      // Update selected file display
+      function updateSelectedFileDisplay() {
+        if (selectedFiles.length === 0) {
+          selectedFileNameSpan.textContent = 'No file chosen';
+        } else if (selectedFiles.length === 1) {
+          selectedFileNameSpan.textContent = selectedFiles[0].name;
+        } else {
+          selectedFileNameSpan.textContent = `${selectedFiles.length} files selected`;
+        }
+      }
+
+      // Clear selected files
+      function clearSelectedFiles() {
+        selectedFiles = [];
+        fileInput.value = ''; // reset input
+        updateSelectedFileDisplay();
+      }
+
+      // Upload selected files to IndexedDB
+      async function uploadSelectedFiles() {
+        if (selectedFiles.length === 0) {
+          alert('Please select at least one file to upload.');
+          return;
+        }
+
+        if (!db) {
+          alert('Database not ready. Try reloading.');
+          return;
+        }
+
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = '⏳ Uploading...';
+
+        try {
+          for (const file of selectedFiles) {
+            const blob = new Blob([file], { type: file.type || 'application/octet-stream' });
+            const fileRecord = {
+              id: crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+              name: file.name || 'unnamed',
+              type: file.type || '',
+              size: file.size || 0,
+              blob: blob,
+              timestamp: Date.now()
+            };
+            await storeFileInDB(fileRecord);
+          }
+          // Clear selection after successful upload
+          clearSelectedFiles();
+          await renderFileList();
+        } catch (error) {
+          console.error('Upload failed', error);
+          alert('Upload error: ' + (error.message || 'unknown error'));
+        } finally {
+          uploadBtn.disabled = false;
+          uploadBtn.innerHTML = '<span>📤</span> Upload file(s)';
+        }
+      }
+
+      // Clear all files from DB
+      async function clearAllFiles() {
+        if (!db) return;
+        if (confirm('Delete all stored files? This cannot be undone.')) {
+          try {
+            await clearAllFilesFromDB();
+            clearSelectedFiles(); // also clear pending selection
+            await renderFileList();
+          } catch (e) {
+            alert('Failed to clear files.');
+          }
+        }
+      }
+
+      // ---------- Event listeners ----------
+      // Click on upload zone -> open file dialog
+      uploadZone.addEventListener('click', (e) => {
+        // Avoid opening if clicking on inner elements like button? but it's fine.
+        fileInput.click();
+      });
+
+      // File input change
+      fileInput.addEventListener('change', (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          selectedFiles = Array.from(files);
+        } else {
+          selectedFiles = [];
+        }
+        updateSelectedFileDisplay();
+      });
+
+      // Drag & drop handling
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadZone.classList.add('dragover');
+      });
+
+      uploadZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadZone.classList.remove('dragover');
+      });
+
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadZone.classList.remove('dragover');
+        
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          selectedFiles = Array.from(dt.files);
+          // Also update file input (cannot directly set files property, but we keep selectedFiles)
+          fileInput.value = ''; // clear native input visual
+          updateSelectedFileDisplay();
+        }
+      });
+
+      // Upload button
+      uploadBtn.addEventListener('click', uploadSelectedFiles);
+
+      // Clear all button
+      clearAllBtn.addEventListener('click', clearAllFiles);
+
+      // Prevent default drag behaviors on body
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => e.preventDefault());
+
+      // Initialize: open DB, then render list
+      openDatabase()
+        .then(() => {
+          console.log('Database ready');
+          renderFileList();
+        })
+        .catch((err) => {
+          console.error('DB open failed', err);
+          fileListContainer.innerHTML = `<div class="empty-message">❌ Database error. Try private/incognito mode or allow storage.</div>`;
+        });
+
+      // Cleanup selected files if user navigates? Not needed.
+    })();
+  </script>
+</body>
+</html>
